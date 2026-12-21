@@ -1,0 +1,21 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+}
+
+.font-noto-serif {
+  font-family: 'Noto Serif KR', serif;
+}
+
+.font-noto-sans {
+  font-family: 'Noto Sans KR', sans-serif;
+}
+
+.font-gowun-batang {
+  font-family: 'Gowun Batang', serif;
+}
