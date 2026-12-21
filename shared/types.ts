@@ -19,6 +19,7 @@ export interface ClipStyle {
   showTitle: boolean;
   showVerse: boolean;
   showCaptions: boolean;
+  keepCaption?: boolean;    // keep last caption visible until the next one
   captionFontSize?: number; // px in preview (default 15)
   titleFontSize?: number;   // px in preview (default 18)
   letterSpacing?: number;   // px (default 0)

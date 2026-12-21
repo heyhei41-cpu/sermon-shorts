@@ -155,10 +155,13 @@ async function createAssFile(clip: ShortClip, assPath: string): Promise<void> {
     lines.push(`Dialogue: 0,0:00:00.00,${endAss},Verse,,0,0,0,,${escapeAssText(clip.verse.trim())}`);
   }
   if (clip.style.showCaptions) {
-    for (const sub of clip.subtitles) {
-      if (!sub.text.trim()) continue;
-      const st = formatAssTime(sub.start);
-      const en = formatAssTime(Math.min(duration, sub.end));
+    const sortedSubs = [...clip.subtitles].filter((s) => s.text.trim()).sort((a, b) => a.start - b.start);
+    for (let i = 0; i < sortedSubs.length; i++) {
+      const sub = sortedSubs[i];
+      const nextSub = sortedSubs[i + 1];
+      const st = formatAssTime(i === 0 && clip.style.keepCaption ? 0 : sub.start);
+      const rawEnd = clip.style.keepCaption ? (nextSub ? nextSub.start : duration) : sub.end;
+      const en = formatAssTime(Math.min(duration, Math.max(sub.start + 0.5, rawEnd)));
       lines.push(`Dialogue: 0,${st},${en},Caption,,0,0,0,,${escapeAssText(sub.text.trim())}`);
     }
   }

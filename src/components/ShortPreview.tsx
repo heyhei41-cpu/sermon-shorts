@@ -109,7 +109,16 @@ export const ShortPreview: React.FC<ShortPreviewProps> = ({
     }
   };
 
-  const activeSubtitle = clip.subtitles.find((s) => relTime >= s.start && relTime <= s.end);
+  const activeSubtitle = (() => {
+    const exact = clip.subtitles.find((s) => relTime >= s.start && relTime <= s.end);
+    if (exact) return exact;
+    if (clip.style.keepCaption && clip.subtitles.length > 0) {
+      const sorted = [...clip.subtitles].sort((a, b) => a.start - b.start);
+      const prev = [...sorted].reverse().find((s) => relTime >= s.start);
+      return prev || sorted[0];
+    }
+    return undefined;
+  })();
 
   const fontClass =
     clip.style.fontStyle === 'noto-serif'

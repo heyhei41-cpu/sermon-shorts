@@ -132,6 +132,33 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({
     }));
   };
 
+  const transcribeFullClip = async () => {
+    setTranscribing(true);
+    try {
+      const res = await fetch(`/api/projects/${project.id}/clips/${clip.id}/transcribe-more`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          startTime: clip.startTime,
+          fromRelSec: 0,
+          toRelSec: clipDuration,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && Array.isArray(data.subtitles) && data.subtitles.length > 0) {
+        setClip((prev) => ({
+          ...prev,
+          style: { ...prev.style, showCaptions: true },
+          subtitles: data.subtitles,
+        }));
+      } else {
+        alert(data.error || '전체 자막 생성 실패');
+      }
+    } finally {
+      setTranscribing(false);
+    }
+  };
+
   const convertToKeyCaptions = async () => {
     if (clip.subtitles.length === 0) return;
     setSummarizing(true);
@@ -395,12 +422,13 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({
                 ))}
               </div>
 
-              {/* Visibility Toggles: Title / Verse / Captions / Warm Audio */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+              {/* Visibility Toggles: Title / Verse / Captions / Keep Caption / Warm Audio */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
                 {[
                   { label: '제목 표시', key: 'showTitle' as const, active: clip.style.showTitle },
                   { label: '성경구절', key: 'showVerse' as const, active: clip.style.showVerse },
                   { label: '자막 표시', key: 'showCaptions' as const, active: clip.style.showCaptions },
+                  { label: '📌 자막 유지', key: 'keepCaption' as const, active: Boolean(clip.style.keepCaption) },
                   { label: '🎙️ 음질 부드럽게', key: 'warmAudio' as const, active: clip.style.warmAudio ?? true },
                 ].map((t) => (
                   <button
@@ -609,24 +637,24 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({
             <div>
               {/* Subtitles Editor */}
               <div>
-                <div className="flex items-center justify-between gap-2 mb-2">
+                <div className="flex flex-wrap items-center justify-between gap-1.5 mb-2">
                   <label className="text-xs font-semibold text-slate-500">자막 목록 ({clip.subtitles.length})</label>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5">
                     <button
                       onClick={convertToKeyCaptions}
-                      disabled={summarizing || clip.subtitles.length === 0}
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 text-[11px] font-bold disabled:opacity-50 cursor-pointer"
+                      disabled={summarizing || transcribing || clip.subtitles.length === 0}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 text-[11px] font-bold disabled:opacity-50 cursor-pointer whitespace-nowrap"
                     >
                       {summarizing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
-                      {summarizing ? '변환 중...' : '핵심만 남기기'}
+                      {summarizing ? '변환 중...' : '핵심만'}
                     </button>
                     <button
-                      onClick={autoAddSubtitlesFromAudio}
-                      disabled={transcribing}
-                      className="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 hover:text-indigo-700 disabled:text-slate-400 cursor-pointer"
+                      onClick={transcribeFullClip}
+                      disabled={transcribing || summarizing}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold disabled:opacity-50 cursor-pointer whitespace-nowrap"
                     >
-                      {transcribing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
-                      {transcribing ? '생성 중...' : 'AI 추가'}
+                      {transcribing ? <Loader2 className="w-3 h-3 animate-spin" /> : <TypeIcon className="w-3 h-3" />}
+                      {transcribing ? '생성 중...' : '전체 자막'}
                     </button>
                   </div>
                 </div>
