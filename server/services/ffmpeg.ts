@@ -119,18 +119,22 @@ async function createAssFile(clip: ShortClip, assPath: string): Promise<void> {
         ? isWin ? 'Malgun Gothic' : 'Noto Serif CJK KR'
         : isWin ? 'Malgun Gothic' : 'Noto Sans CJK KR';
 
-  const assTitleSize = Math.round((clip.style.titleFontSize ?? 18) * 4);
-  const assCaptionSize = Math.round((clip.style.captionFontSize ?? 15) * 3.8);
+  const isLandscape = clip.style.aspectRatio === '16:9';
+  const resX = isLandscape ? 1920 : 1080;
+  const resY = isLandscape ? 1080 : 1920;
+
+  const assTitleSize = Math.round((clip.style.titleFontSize ?? 18) * (isLandscape ? 3.2 : 4));
+  const assCaptionSize = Math.round((clip.style.captionFontSize ?? 15) * (isLandscape ? 3.0 : 3.8));
   const assSpacing = Math.round((clip.style.letterSpacing ?? 0) * 3);
-  const assMarginV = Math.round(((clip.style.captionBottom ?? 18) / 100) * 1920);
-  const assTitleMarginV = Math.round(((clip.style.titleTop ?? 8) / 100) * 1920);
-  const assVerseMarginV = assTitleMarginV + Math.round(assTitleSize * 2.2);
+  const assMarginV = Math.round(((clip.style.captionBottom ?? 18) / 100) * resY);
+  const assTitleMarginV = Math.round(((clip.style.titleTop ?? 8) / 100) * resY);
+  const assVerseMarginV = assTitleMarginV + Math.round(assTitleSize * 2.0);
 
   const lines: string[] = [
     '[Script Info]',
     'ScriptType: v4.00+',
-    'PlayResX: 1080',
-    'PlayResY: 1920',
+    `PlayResX: ${resX}`,
+    `PlayResY: ${resY}`,
     'WrapStyle: 1',
     '',
     '[V4+ Styles]',
@@ -207,6 +211,10 @@ export async function exportShortVideo(
   const colors = getTemplateColors(clip.style.template);
   const bgImage = customImagePath || project.imagePath;
 
+  const isLandscape = clip.style.aspectRatio === '16:9';
+  const outW = isLandscape ? 1920 : 1080;
+  const outH = isLandscape ? 1080 : 1920;
+
   const hasCuts = keptSegments.length > 1 || (keptSegments.length === 1 && (keptSegments[0].start > 0.05 || keptSegments[0].end < rawDuration - 0.05));
   const useWarmAudio = clip.style.warmAudio ?? true;
   const warmAudioFilter = 'highpass=f=85,lowpass=f=7500,equalizer=f=3500:t=q:w=1.5:g=-4,equalizer=f=220:t=q:w=1.2:g=3,dynaudnorm';
@@ -234,13 +242,13 @@ export async function exportShortVideo(
       if (audioConcatFilter) {
         args.push(
           '-filter_complex',
-          `[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,eq=brightness=-0.08,ass='${assFilterPath}'[vout];${audioConcatFilter}`,
+          `[0:v]scale=${outW}:${outH}:force_original_aspect_ratio=increase,crop=${outW}:${outH},eq=brightness=-0.08,ass='${assFilterPath}'[vout];${audioConcatFilter}`,
           '-map', '[vout]',
           '-map', '[aout]'
         );
       } else {
         args.push(
-          '-vf', `scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,eq=brightness=-0.08,ass='${assFilterPath}'`
+          '-vf', `scale=${outW}:${outH}:force_original_aspect_ratio=increase,crop=${outW}:${outH},eq=brightness=-0.08,ass='${assFilterPath}'`
         );
         if (useWarmAudio) args.push('-af', warmAudioFilter);
       }
@@ -248,7 +256,7 @@ export async function exportShortVideo(
     } else {
       args.push(
         '-f', 'lavfi',
-        '-i', `color=c=${colors.bg}:s=1080x1920:d=${finalDuration}:r=30`,
+        '-i', `color=c=${colors.bg}:s=${outW}x${outH}:d=${finalDuration}:r=30`,
         '-ss', String(clip.startTime),
         '-t', String(rawDuration),
         '-i', project.mediaPath
@@ -269,8 +277,8 @@ export async function exportShortVideo(
   } else {
     const baseVf =
       clip.style.template === 'cinema' || clip.style.template === 'white'
-        ? `scale=1080:-2:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=${colors.bg}`
-        : `scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920`;
+        ? `scale=${outW}:${outH}:force_original_aspect_ratio=decrease,pad=${outW}:${outH}:(ow-iw)/2:(oh-ih)/2:color=${colors.bg}`
+        : `scale=${outW}:${outH}:force_original_aspect_ratio=increase,crop=${outW}:${outH}`;
 
     args.push('-ss', String(clip.startTime), '-t', String(rawDuration), '-i', project.mediaPath);
 

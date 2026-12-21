@@ -375,6 +375,26 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({
 
           {leftTab === 'style' && (
             <div className="space-y-4">
+              {/* Aspect Ratio Switcher: 9:16 Shorts vs 16:9 Long-form */}
+              <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl">
+                {[
+                  { id: '9:16' as const, label: '📱 9:16 세로 (쇼츠)' },
+                  { id: '16:9' as const, label: '🖥️ 16:9 가로 (롱폼)' },
+                ].map((r) => (
+                  <button
+                    key={r.id}
+                    onClick={() => updateStyle({ aspectRatio: r.id })}
+                    className={`py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                      (clip.style.aspectRatio || '9:16') === r.id
+                        ? 'bg-white text-indigo-600 shadow-sm'
+                        : 'text-slate-500'
+                    }`}
+                  >
+                    {r.label}
+                  </button>
+                ))}
+              </div>
+
               {/* Visibility Toggles: Title / Verse / Captions / Warm Audio */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                 {[

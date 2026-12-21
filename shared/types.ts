@@ -25,6 +25,7 @@ export interface ClipStyle {
   captionBottom?: number;   // % from bottom (default 18)
   titleTop?: number;        // % from top (default 8)
   warmAudio?: boolean;      // soften harsh phone mic recordings on export
+  aspectRatio?: '9:16' | '16:9';
 }
 
 export interface ShortClip {

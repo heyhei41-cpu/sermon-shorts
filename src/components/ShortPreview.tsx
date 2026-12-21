@@ -139,10 +139,16 @@ export const ShortPreview: React.FC<ShortPreviewProps> = ({
   const isLetterbox = clip.style.template === 'cinema' || clip.style.template === 'white';
   const bgImage = clip.customImageUrl || project.imageUrl;
 
+  const isLandscape = clip.style.aspectRatio === '16:9';
+
   return (
     <div
       ref={containerRef}
-      className={`relative aspect-[9/16] ${compact ? 'w-[185px] sm:w-[230px] lg:w-[290px]' : 'w-[260px] sm:w-[300px]'} rounded-2xl overflow-hidden shadow-2xl border border-slate-200/80 select-none ${templateBg} ${fontClass}`}
+      className={`relative ${
+        isLandscape
+          ? 'aspect-video w-full max-w-[340px] sm:max-w-[460px]'
+          : `aspect-[9/16] ${compact ? 'w-[185px] sm:w-[230px] lg:w-[290px]' : 'w-[260px] sm:w-[300px]'}`
+      } rounded-2xl overflow-hidden shadow-2xl border border-slate-200/80 select-none ${templateBg} ${fontClass}`}
     >
       {/* Media layer */}
       {project.mediaType === 'video' ? (
