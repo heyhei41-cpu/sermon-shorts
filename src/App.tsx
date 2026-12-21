@@ -1,11 +1,29 @@
 import React, { useEffect, useState } from 'react';
-import { Smartphone, KeyRound, Sparkles, X, Copy, Check } from 'lucide-react';
+import { Smartphone, KeyRound, Sparkles, X, Copy, Check, Lock } from 'lucide-react';
 import type { HealthStatus, SermonProject, ShortClip } from '../shared/types';
 import { UploadScreen } from './components/UploadScreen';
 import { ClipsScreen } from './components/ClipsScreen';
 import { EditorScreen } from './components/EditorScreen';
 
+// Automatically attach saved app password to all /api requests
+const origFetch = window.fetch.bind(window);
+window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+  if (url.startsWith('/api')) {
+    const pw = localStorage.getItem('sermon_app_pw') || '';
+    const headers = new Headers(init?.headers || {});
+    if (pw) headers.set('x-app-password', pw);
+    return origFetch(input, { ...init, headers });
+  }
+  return origFetch(input, init);
+};
+
 export default function App() {
+  const [authChecked, setAuthChecked] = useState(false);
+  const [isAuthorized, setIsAuthorized] = useState(true);
+  const [pwInput, setPwInput] = useState('');
+  const [pwError, setPwError] = useState('');
+
   const [health, setHealth] = useState<HealthStatus | null>(null);
   const [projects, setProjects] = useState<SermonProject[]>([]);
   const [activeProject, setActiveProject] = useState<SermonProject | null>(null);
@@ -28,8 +46,43 @@ export default function App() {
   };
 
   useEffect(() => {
-    fetchInitial();
+    (async () => {
+      try {
+        const res = await fetch('/api/auth/status');
+        if (res.ok) {
+          const data = await res.json();
+          setIsAuthorized(Boolean(data.authorized));
+          if (data.authorized) {
+            await fetchInitial();
+          }
+        } else {
+          await fetchInitial();
+        }
+      } catch {
+        await fetchInitial();
+      } finally {
+        setAuthChecked(true);
+      }
+    })();
   }, []);
+
+  const handleUnlock = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwError('');
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: pwInput }),
+    });
+    if (res.ok) {
+      localStorage.setItem('sermon_app_pw', pwInput);
+      setIsAuthorized(true);
+      setPwInput('');
+      await fetchInitial();
+    } else {
+      setPwError('비밀번호가 일치하지 않습니다.');
+    }
+  };
 
   const handleSaveApiKey = async () => {
     const res = await fetch('/api/settings/api-key', {
@@ -101,6 +154,44 @@ export default function App() {
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
   };
+
+  if (!authChecked) {
+    return null;
+  }
+
+  if (!isAuthorized) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+        <form
+          onSubmit={handleUnlock}
+          className="bg-white rounded-3xl max-w-xs w-full p-6 shadow-xl border border-slate-200 text-center space-y-4"
+        >
+          <div className="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center mx-auto">
+            <Lock className="w-6 h-6" />
+          </div>
+          <div>
+            <h1 className="font-black text-lg text-slate-900">설교 쇼츠 스튜디오</h1>
+            <p className="text-xs text-slate-500 mt-1">개인 전용 접속 비밀번호를 입력해 주세요</p>
+          </div>
+          <input
+            type="password"
+            value={pwInput}
+            onChange={(e) => setPwInput(e.target.value)}
+            placeholder="비밀번호 입력"
+            autoFocus
+            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-center focus:border-indigo-500 focus:outline-none"
+          />
+          {pwError && <p className="text-xs text-rose-600 font-semibold">{pwError}</p>}
+          <button
+            type="submit"
+            className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm cursor-pointer"
+          >
+            열기
+          </button>
+        </form>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">

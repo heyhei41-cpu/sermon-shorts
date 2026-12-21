@@ -71,6 +71,8 @@ export const UploadScreen: React.FC<UploadScreenProps> = ({
       const xhr = new XMLHttpRequest();
       const uploadedProject = await new Promise<SermonProject>((resolve, reject) => {
         xhr.open('POST', '/api/upload');
+        const pw = localStorage.getItem('sermon_app_pw') || '';
+        if (pw) xhr.setRequestHeader('x-app-password', pw);
         xhr.upload.onprogress = (e) => {
           if (e.lengthComputable) {
             setProgress(Math.round((e.loaded / e.total) * 100));

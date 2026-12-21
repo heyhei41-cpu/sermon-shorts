@@ -29,6 +29,42 @@ await fs.mkdir(TEMP_DIR, { recursive: true });
 
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
+
+// Optional personal password lock (enabled when APP_PASSWORD env var is set)
+app.get('/api/auth/status', (req, res) => {
+  const requiredPw = process.env.APP_PASSWORD?.trim();
+  if (!requiredPw) {
+    res.json({ locked: false, authorized: true });
+    return;
+  }
+  const provided = String(req.headers['x-app-password'] || '');
+  res.json({ locked: true, authorized: provided === requiredPw });
+});
+
+app.post('/api/auth/login', (req, res) => {
+  const requiredPw = process.env.APP_PASSWORD?.trim();
+  const provided = String(req.body?.password || '');
+  if (!requiredPw || provided === requiredPw) {
+    res.json({ ok: true });
+  } else {
+    res.status(401).json({ error: '비밀번호가 올바르지 않습니다.' });
+  }
+});
+
+app.use('/api', (req, res, next) => {
+  const requiredPw = process.env.APP_PASSWORD?.trim();
+  if (!requiredPw || req.path.startsWith('/auth/') || req.path.startsWith('/download/')) {
+    next();
+    return;
+  }
+  const provided = String(req.headers['x-app-password'] || '');
+  if (provided !== requiredPw) {
+    res.status(401).json({ error: '접속 비밀번호가 필요합니다.' });
+    return;
+  }
+  next();
+});
+
 app.use('/media/uploads', express.static(UPLOADS_DIR));
 app.use('/media/exports', express.static(EXPORTS_DIR));
 
