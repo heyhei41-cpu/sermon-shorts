@@ -305,6 +305,22 @@ app.post('/api/projects/:id/analyze', async (req, res) => {
       await extractCompactAudio(project.mediaPath, compactAudioPath);
       generatedClips = await analyzeSermonWithGemini(apiKey, compactAudioPath, project.duration, direction, subtitleMode);
       await fs.unlink(compactAudioPath).catch(() => {});
+
+      // Stage 2: Slice each clip's exact audio segment and re-transcribe from 0.0s for accurate subtitle sync
+      for (const clip of generatedClips) {
+        try {
+          const clipDur = Math.max(5, clip.endTime - clip.startTime);
+          const segPath = path.join(TEMP_DIR, `sync-${clip.id}.mp3`);
+          await extractAudioSegment(project.mediaPath, clip.startTime, clipDur, segPath);
+          const accurateSubs = await transcribeSegmentWithGemini(apiKey, segPath, 0, clipDur);
+          await fs.unlink(segPath).catch(() => {});
+          if (accurateSubs.length > 0) {
+            clip.subtitles = accurateSubs;
+          }
+        } catch {
+          // Keep stage-1 subtitles if segment transcription fails
+        }
+      }
     }
 
     project.clips = append ? [...project.clips, ...generatedClips] : generatedClips;

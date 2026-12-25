@@ -39,7 +39,15 @@ export default function App() {
     try {
       const [hRes, pRes] = await Promise.all([fetch('/api/health'), fetch('/api/projects')]);
       if (hRes.ok) setHealth(await hRes.json());
-      if (pRes.ok) setProjects(await pRes.json());
+      if (pRes.ok) {
+        const list: SermonProject[] = await pRes.json();
+        setProjects(list);
+        const savedProjId = sessionStorage.getItem('sermon_active_project');
+        if (savedProjId) {
+          const found = list.find((p) => p.id === savedProjId);
+          if (found) setActiveProject(found);
+        }
+      }
     } catch {
       // ignore
     }
@@ -113,6 +121,7 @@ export default function App() {
   const openProject = (project: SermonProject, demo = false) => {
     setUsedDemo(demo);
     setActiveProject(project);
+    sessionStorage.setItem('sermon_active_project', project.id);
     setProjects((prev) => [project, ...prev.filter((p) => p.id !== project.id)]);
     window.history.pushState({ view: 'clips' }, '');
   };
@@ -246,7 +255,10 @@ export default function App() {
           <ClipsScreen
             project={activeProject}
             usedDemo={usedDemo}
-            onBack={() => setActiveProject(null)}
+            onBack={() => {
+              sessionStorage.removeItem('sermon_active_project');
+              setActiveProject(null);
+            }}
             onProjectUpdated={handleProjectUpdated}
             onOpenEditor={(clip) => openEditor(clip)}
           />
