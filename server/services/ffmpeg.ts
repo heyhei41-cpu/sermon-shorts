@@ -215,14 +215,17 @@ export async function exportShortVideo(
   const bgImage = customImagePath || project.imagePath;
 
   const isLandscape = clip.style.aspectRatio === '16:9';
-  const outW = isLandscape ? 1920 : 1080;
-  const outH = isLandscape ? 1080 : 1920;
+  // Use 720p on Linux cloud (e.g. Render 512MB RAM) to prevent OOM & render 4x faster; 1080p on local Windows PC
+  const isCloud = process.platform !== 'win32';
+  const outW = isLandscape ? (isCloud ? 1280 : 1920) : (isCloud ? 720 : 1080);
+  const outH = isLandscape ? (isCloud ? 720 : 1080) : (isCloud ? 1280 : 1920);
+  const vPreset = isCloud ? 'ultrafast' : 'fast';
 
   const hasCuts = keptSegments.length > 1 || (keptSegments.length === 1 && (keptSegments[0].start > 0.05 || keptSegments[0].end < rawDuration - 0.05));
   const useWarmAudio = clip.style.warmAudio ?? true;
   const warmAudioFilter = 'highpass=f=85,lowpass=f=7500,equalizer=f=3500:t=q:w=1.5:g=-4,equalizer=f=220:t=q:w=1.2:g=3,dynaudnorm';
 
-  const args: string[] = ['-y'];
+  const args: string[] = ['-y', '-threads', isCloud ? '1' : '0'];
 
   if (project.mediaType === 'audio') {
     // Build audio filter (trim+concat if there are deletedRanges)
@@ -255,7 +258,7 @@ export async function exportShortVideo(
         );
         if (useWarmAudio) args.push('-af', warmAudioFilter);
       }
-      args.push('-c:v', 'libx264', '-preset', 'fast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-shortest', outputPath);
+      args.push('-c:v', 'libx264', '-preset', vPreset, '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-shortest', outputPath);
     } else {
       args.push(
         '-f', 'lavfi',
@@ -275,7 +278,7 @@ export async function exportShortVideo(
         args.push('-vf', `ass='${assFilterPath}'`);
         if (useWarmAudio) args.push('-af', warmAudioFilter);
       }
-      args.push('-c:v', 'libx264', '-preset', 'fast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-shortest', outputPath);
+      args.push('-c:v', 'libx264', '-preset', vPreset, '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-shortest', outputPath);
     }
   } else {
     const baseVf =
@@ -304,7 +307,7 @@ export async function exportShortVideo(
       if (useWarmAudio) args.push('-af', warmAudioFilter);
     }
 
-    args.push('-c:v', 'libx264', '-preset', 'fast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', outputPath);
+    args.push('-c:v', 'libx264', '-preset', vPreset, '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', outputPath);
   }
 
   await execFileAsync('ffmpeg', args, { maxBuffer: 50 * 1024 * 1024 });
