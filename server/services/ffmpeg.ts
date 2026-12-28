@@ -123,9 +123,9 @@ async function createAssFile(clip: ShortClip, assPath: string): Promise<void> {
   const resX = isLandscape ? 1920 : 1080;
   const resY = isLandscape ? 1080 : 1920;
 
-  const assTitleSize = Math.round((clip.style.titleFontSize ?? 18) * (isLandscape ? 3.2 : 4));
-  const assCaptionSize = Math.round((clip.style.captionFontSize ?? 15) * (isLandscape ? 3.0 : 3.8));
-  const assSpacing = Math.round((clip.style.letterSpacing ?? 0) * 3);
+  const assTitleSize = Math.round((clip.style.titleFontSize ?? 18) * (isLandscape ? 4.8 : 5.4));
+  const assCaptionSize = Math.round((clip.style.captionFontSize ?? 15) * (isLandscape ? 4.5 : 5.2));
+  const assSpacing = Math.round((clip.style.letterSpacing ?? 0) * 4);
   const assMarginV = Math.round(((clip.style.captionBottom ?? 18) / 100) * resY);
   const assTitleMarginV = Math.round(((clip.style.titleTop ?? 8) / 100) * resY);
   const assVerseMarginV = assTitleMarginV + Math.round(assTitleSize * 2.0);
@@ -239,6 +239,7 @@ export async function exportShortVideo(
     if (bgImage) {
       args.push(
         '-loop', '1',
+        '-framerate', '5',
         '-t', String(finalDuration),
         '-i', bgImage,
         '-ss', String(clip.startTime),
@@ -258,11 +259,11 @@ export async function exportShortVideo(
         );
         if (useWarmAudio) args.push('-af', warmAudioFilter);
       }
-      args.push('-c:v', 'libx264', '-preset', vPreset, '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-shortest', outputPath);
+      args.push('-c:v', 'libx264', '-preset', vPreset, '-tune', 'stillimage', '-r', '5', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-shortest', outputPath);
     } else {
       args.push(
         '-f', 'lavfi',
-        '-i', `color=c=${colors.bg}:s=${outW}x${outH}:d=${finalDuration}:r=30`,
+        '-i', `color=c=${colors.bg}:s=${outW}x${outH}:d=${finalDuration}:r=5`,
         '-ss', String(clip.startTime),
         '-t', String(rawDuration),
         '-i', project.mediaPath
@@ -278,7 +279,7 @@ export async function exportShortVideo(
         args.push('-vf', `ass='${assFilterPath}'`);
         if (useWarmAudio) args.push('-af', warmAudioFilter);
       }
-      args.push('-c:v', 'libx264', '-preset', vPreset, '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-shortest', outputPath);
+      args.push('-c:v', 'libx264', '-preset', vPreset, '-tune', 'stillimage', '-r', '5', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-shortest', outputPath);
     }
   } else {
     const baseVf =
