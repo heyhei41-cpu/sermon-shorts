@@ -34,11 +34,12 @@ export const ShortPreview: React.FC<ShortPreviewProps> = ({
 
   const clipDuration = Math.max(1, clip.endTime - clip.startTime);
 
-  // Sync external seek
+  // Sync external seek (only when not actively dragging slider)
   useEffect(() => {
+    if (isSeekingRef.current) return;
     if (controlledTime !== undefined && mediaRef.current) {
       const target = clip.startTime + controlledTime;
-      if (Math.abs(mediaRef.current.currentTime - target) > 0.35) {
+      if (mediaRef.current.readyState >= 1 && Math.abs(mediaRef.current.currentTime - target) > 0.5) {
         mediaRef.current.currentTime = target;
         setRelTime(controlledTime);
       }
@@ -324,6 +325,12 @@ export const ShortPreview: React.FC<ShortPreviewProps> = ({
           onPointerUp={() => {
             isSeekingRef.current = false;
           }}
+          onPointerCancel={() => {
+            isSeekingRef.current = false;
+          }}
+          onTouchEnd={() => {
+            isSeekingRef.current = false;
+          }}
           onChange={(e) => {
             const nextRel = Number(e.target.value);
             const target = clip.startTime + nextRel;
@@ -337,7 +344,7 @@ export const ShortPreview: React.FC<ShortPreviewProps> = ({
             }
             onTimeUpdate?.(nextRel);
           }}
-          className="flex-1 min-w-0 h-1.5 accent-indigo-400 cursor-pointer touch-none"
+          className="flex-1 min-w-0 h-3 accent-indigo-400 cursor-pointer"
         />
         <span className="tabular-nums text-[10px] opacity-90 shrink-0">
           {Math.floor(relTime)}s/{Math.floor(clipDuration)}s
