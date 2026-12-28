@@ -186,8 +186,14 @@ export async function transcribeSegmentWithGemini(
   });
 
   try {
-    const prompt = `첨부된 설교 오디오 구간(총 길이 약 ${Math.round(segmentDuration)}초)을 듣고, 실제 말하는 내용을 정확한 한국어 자막으로 3~5초 단위로 받아적어 주세요.
-start와 end는 이 오디오 시작을 0초로 하는 초(number)로 정확히 맞춰 주세요.`;
+    const prompt = `당신은 한국 교회 설교 전문 속기사입니다.
+첨부된 설교 오디오 구간(총 길이 약 ${Math.round(segmentDuration)}초)을 주의 깊게 듣고, 실제 말하는 내용을 정확한 한국어 자막으로 받아적어 주세요.
+
+규칙:
+1. 성경 인명·지명·권명·신앙 용어(예: 하나님, 예수님, 성령, 복음, 은혜, 예루살렘, 빌립보서, 결박 등)를 설교 문맥에 맞게 정확히 표기하세요.
+2. 들리지 않는 내용을 임의로 지어내지 말고, 실제 발화된 내용만 자연스러운 한국어 맞춤법과 띄어쓰기로 적으세요.
+3. 각 자막은 쇼츠 화면에서 읽기 좋게 12~22자 내외(3~5초 단위)로 자연스럽게 나누세요.
+4. start와 end는 이 오디오 시작을 0초로 하는 초(number)로 실제 발화 시점에 정확히 맞춰 주세요.`;
 
     const response = await ai.models.generateContent({
       model: 'gemini-3.5-flash-lite',
