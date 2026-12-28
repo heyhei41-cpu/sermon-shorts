@@ -379,26 +379,28 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({
           </div>
         </div>
 
-        {/* Right Inspector Panel (Scrolls independently under pinned video on mobile) */}
-        <div className="flex-1 min-h-0 overflow-y-auto bg-white lg:border-l border-slate-200 p-4 sm:p-5 lg:max-h-[calc(100vh-220px)]">
-          {/* Quick Mobile Tab Switcher right under preview */}
-          <div className="grid grid-cols-3 gap-1.5 mb-4 p-1 bg-slate-100 rounded-xl lg:hidden">
+        {/* Right Inspector Panel (Pinned tabs + independent scroll on mobile) */}
+        <div className="flex-1 min-h-0 flex flex-col bg-white lg:border-l border-slate-200 lg:max-h-[calc(100vh-220px)]">
+          {/* Sticky Mobile Tab Switcher right under preview */}
+          <div className="shrink-0 grid grid-cols-3 gap-1.5 p-2 bg-slate-100 border-b border-slate-200 lg:hidden">
             {[
               { id: 'style', label: '제목·스타일' },
-              { id: 'subtitles', label: `자막 (${clip.subtitles.length})` },
+              { id: 'subtitles', label: `자막 수정 (${clip.subtitles.length})` },
               { id: 'source', label: '배경·컷' },
             ].map((t) => (
               <button
                 key={t.id}
                 onClick={() => setLeftTab(t.id as any)}
                 className={`py-2 rounded-lg text-xs font-bold transition cursor-pointer ${
-                  leftTab === t.id ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500'
+                  leftTab === t.id ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600'
                 }`}
               >
                 {t.label}
               </button>
             ))}
           </div>
+
+          <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5">
 
           {leftTab === 'style' && (
             <div className="space-y-4">
@@ -602,7 +604,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({
                       step={ctrl.step}
                       value={ctrl.val}
                       onChange={(e) => updateStyle({ [ctrl.key]: Number(e.target.value) })}
-                      className="w-full accent-indigo-600 cursor-pointer"
+                      className="hidden sm:block w-full accent-indigo-600 cursor-pointer"
                     />
                   </div>
                 ))}
@@ -842,6 +844,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({
               </div>
             </div>
           )}
+          </div>
         </div>
       </div>
 
