@@ -696,23 +696,58 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({
                   {clip.subtitles.map((sub) => (
                     <div key={sub.id} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
                       <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
-                        <div className="flex items-center gap-1">
+                        <div className="flex flex-wrap items-center gap-1">
+                          <button
+                            onClick={() =>
+                              updateSubtitle(sub.id, { start: Math.max(0, Number((sub.start - 0.2).toFixed(1))) })
+                            }
+                            className="w-5 h-5 rounded bg-slate-200 hover:bg-indigo-100 text-slate-700 font-bold flex items-center justify-center cursor-pointer"
+                            title="시작 -0.2초"
+                          >
+                            -
+                          </button>
                           <input
                             type="number"
                             step="0.1"
                             value={sub.start}
                             onChange={(e) => updateSubtitle(sub.id, { start: Number(e.target.value) })}
-                            className="w-16 px-1.5 py-0.5 rounded border border-slate-300 bg-white text-slate-800"
+                            className="w-12 px-1 py-0.5 rounded border border-slate-300 bg-white text-slate-800 text-center"
                           />
-                          <span>~</span>
+                          <button
+                            onClick={() =>
+                              updateSubtitle(sub.id, { start: Number((sub.start + 0.2).toFixed(1)) })
+                            }
+                            className="w-5 h-5 rounded bg-slate-200 hover:bg-indigo-100 text-slate-700 font-bold flex items-center justify-center cursor-pointer"
+                            title="시작 +0.2초"
+                          >
+                            +
+                          </button>
+                          <span className="mx-0.5">~</span>
+                          <button
+                            onClick={() =>
+                              updateSubtitle(sub.id, { end: Math.max(sub.start + 0.2, Number((sub.end - 0.2).toFixed(1))) })
+                            }
+                            className="w-5 h-5 rounded bg-slate-200 hover:bg-indigo-100 text-slate-700 font-bold flex items-center justify-center cursor-pointer"
+                            title="종료 -0.2초"
+                          >
+                            -
+                          </button>
                           <input
                             type="number"
                             step="0.1"
                             value={sub.end}
                             onChange={(e) => updateSubtitle(sub.id, { end: Number(e.target.value) })}
-                            className="w-16 px-1.5 py-0.5 rounded border border-slate-300 bg-white text-slate-800"
+                            className="w-12 px-1 py-0.5 rounded border border-slate-300 bg-white text-slate-800 text-center"
                           />
-                          <span>초</span>
+                          <button
+                            onClick={() =>
+                              updateSubtitle(sub.id, { end: Math.min(clipDuration, Number((sub.end + 0.2).toFixed(1))) })
+                            }
+                            className="w-5 h-5 rounded bg-slate-200 hover:bg-indigo-100 text-slate-700 font-bold flex items-center justify-center cursor-pointer"
+                            title="종료 +0.2초"
+                          >
+                            +
+                          </button>
                           <button
                             onClick={() => {
                               const dur = Math.max(1, sub.end - sub.start);
