@@ -25,6 +25,8 @@ export const ShortPreview: React.FC<ShortPreviewProps> = ({
   const mediaRef = useRef<HTMLVideoElement | HTMLAudioElement | null>(null);
   const draggingTitleRef = useRef(false);
   const draggingCaptionRef = useRef(false);
+  const isSeekingRef = useRef(false);
+  const pendingSeekRef = useRef<number | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [playbackRate, setPlaybackRate] = useState(1);
@@ -55,7 +57,7 @@ export const ShortPreview: React.FC<ShortPreviewProps> = ({
 
   const handleTimeUpdate = () => {
     const el = mediaRef.current;
-    if (!el) return;
+    if (!el || isSeekingRef.current) return;
     const rel = Math.max(0, el.currentTime - clip.startTime);
 
     // Skip over deleted audio/video ranges during preview
@@ -81,8 +83,11 @@ export const ShortPreview: React.FC<ShortPreviewProps> = ({
     const el = mediaRef.current;
     if (!el) return;
     if (el.paused) {
-      if (el.currentTime < clip.startTime || el.currentTime >= clip.endTime) {
-        el.currentTime = clip.startTime;
+      if (pendingSeekRef.current !== null) {
+        el.currentTime = pendingSeekRef.current;
+        pendingSeekRef.current = null;
+      } else if (el.currentTime < clip.startTime || el.currentTime >= clip.endTime) {
+        el.currentTime = clip.startTime + relTime;
       }
       el.playbackRate = playbackRate;
       el.play().catch(() => {});
@@ -164,6 +169,13 @@ export const ShortPreview: React.FC<ShortPreviewProps> = ({
         <video
           ref={mediaRef as React.RefObject<HTMLVideoElement>}
           src={project.mediaUrl}
+          preload="auto"
+          onLoadedMetadata={() => {
+            if (mediaRef.current && pendingSeekRef.current !== null) {
+              mediaRef.current.currentTime = pendingSeekRef.current;
+              pendingSeekRef.current = null;
+            }
+          }}
           onTimeUpdate={handleTimeUpdate}
           playsInline
           className={`absolute inset-0 w-full h-full ${isLetterbox ? 'object-contain' : 'object-cover'}`}
@@ -173,6 +185,13 @@ export const ShortPreview: React.FC<ShortPreviewProps> = ({
           <audio
             ref={mediaRef as React.RefObject<HTMLAudioElement>}
             src={project.mediaUrl}
+            preload="auto"
+            onLoadedMetadata={() => {
+              if (mediaRef.current && pendingSeekRef.current !== null) {
+                mediaRef.current.currentTime = pendingSeekRef.current;
+                pendingSeekRef.current = null;
+              }
+            }}
             onTimeUpdate={handleTimeUpdate}
           />
           {bgImage ? (
@@ -299,11 +318,22 @@ export const ShortPreview: React.FC<ShortPreviewProps> = ({
           max={clipDuration}
           step={0.1}
           value={Math.min(clipDuration, relTime)}
+          onPointerDown={() => {
+            isSeekingRef.current = true;
+          }}
+          onPointerUp={() => {
+            isSeekingRef.current = false;
+          }}
           onChange={(e) => {
             const nextRel = Number(e.target.value);
+            const target = clip.startTime + nextRel;
             setRelTime(nextRel);
             if (mediaRef.current) {
-              mediaRef.current.currentTime = clip.startTime + nextRel;
+              if (mediaRef.current.readyState >= 1) {
+                mediaRef.current.currentTime = target;
+              } else {
+                pendingSeekRef.current = target;
+              }
             }
             onTimeUpdate?.(nextRel);
           }}
